@@ -17,14 +17,30 @@ export default defineConfig({
   },
   fonts: [
     {
-      provider: fontProviders.google(),
-      name: "Archivo",
-      cssVariable: "--font-archivo",
+      provider: fontProviders.local(),
+      name: "Symbols Nerd Font",
+      cssVariable: "--font-nerd-symbols",
+      fallbacks: [],
+      options: {
+        variants: [
+          {
+            src: ["./src/assets/fonts/SymbolsNerdFont-Regular.ttf"],
+            weight: 400,
+            style: "normal",
+            display: "swap",
+          },
+        ],
+      },
     },
     {
       provider: fontProviders.google(),
-      name: "Inter",
-      cssVariable: "--font-inter",
+      name: "VT323",
+      cssVariable: "--font-vt323",
+      weights: [400],
+      styles: ["normal"],
+      subsets: ["latin"],
+      fallbacks: [],
+      display: "swap",
     },
     {
       provider: fontProviders.google(),

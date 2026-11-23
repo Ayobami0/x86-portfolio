@@ -1,4 +1,6 @@
 ---
+import { Font } from "astro:assets";
+
 interface Props {
     title?: string;
     description?: string;
@@ -22,12 +24,8 @@ const documentTitle = title ? `${title} · ${siteName}` : siteName;
             title={`${siteName} · blog`}
             href="/rss.xml"
         />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-            href="https://fonts.googleapis.com/css2?family=VT323&display=swap"
-            rel="stylesheet"
-        />
+        <Font cssVariable="--font-vt323" preload />
+        <Font cssVariable="--font-nerd-symbols" />
         <slot name="head" />
     </head>
     <body>
@@ -36,11 +34,6 @@ const documentTitle = title ? `${title} · ${siteName}` : siteName;
 </html>
 
 <style is:global>
-    @font-face {
-        font-family: "Symbols Nerd Font";
-        src: url("/fonts/SymbolsNerdFont-Regular.ttf") format("truetype");
-        font-display: swap;
-    }
     :root {
         color-scheme: dark;
         --bg: #0a0f0a;
@@ -48,7 +41,9 @@ const documentTitle = title ? `${title} · ${siteName}` : siteName;
         --text-dim: #1f9e1f;
         --border: #145214;
         --glow: rgba(51, 255, 51, 0.55);
-        --font: "VT323", "Symbols Nerd Font", "Courier New", monospace;
+        --font:
+            var(--font-vt323), var(--font-nerd-symbols), "Courier New",
+            monospace;
         --gutter: 6vw;
     }
     * {
