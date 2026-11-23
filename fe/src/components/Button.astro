@@ -1,0 +1,38 @@
+---
+interface Props {
+    text: string;
+    href: string;
+    external?: boolean;
+    rel?: string;
+}
+
+const { text, href, external = false, rel } = Astro.props;
+const externalAttributes = external
+    ? { target: "_blank", rel: "noopener noreferrer" }
+    : { rel };
+---
+
+<div class="btn">
+    <a href={href} {...externalAttributes}>[ {text} ]</a>
+</div>
+
+<style>
+    .btn {
+        background: none;
+        border: none;
+        padding: 0;
+        color: inherit;
+        font: inherit;
+        text-shadow: inherit;
+        cursor: pointer;
+    }
+    .btn a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        text-decoration: none;
+    }
+    .btn:hover {
+        color: var(--text-dim);
+    }
+</style>

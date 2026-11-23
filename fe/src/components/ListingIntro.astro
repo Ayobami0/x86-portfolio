@@ -1,0 +1,25 @@
+---
+import Prompt from "./Prompt.astro";
+import TagFilter from "./TagFilter.astro";
+
+interface Props {
+    command: string;
+    tags: string[];
+    total: number;
+}
+
+const { command, tags, total } = Astro.props;
+---
+
+<Prompt command={command} />
+<p class="total" aria-live="polite">
+    total <span data-total-count>{total}</span>
+</p>
+<TagFilter tags={tags} baseCommand={command} />
+
+<style>
+    .total {
+        margin-top: -0.5rem;
+        color: var(--text-dim);
+    }
+</style>

@@ -1,0 +1,130 @@
+---
+interface Props {
+    tags: string[];
+    baseCommand: string;
+}
+
+const { tags, baseCommand } = Astro.props;
+const filterOptions = ["all", ...tags];
+---
+
+<div
+    class="tag-filter"
+    role="group"
+    aria-label="Filter by tag"
+    data-tag-filter
+    hidden
+>
+    {
+        filterOptions.map((tag) => (
+            <button
+                type="button"
+                class="tag-button"
+                data-filter-tag={tag}
+                aria-pressed={tag === "all" ? "true" : "false"}
+            >
+                [ {tag} ]
+            </button>
+        ))
+    }
+</div>
+
+<script define:vars={{ baseCommand }}>
+    const setUpTagFilter = () => {
+        const filterBar = document.querySelector("[data-tag-filter]");
+        const listing = document.querySelector("[data-listing]");
+        if (!filterBar || !listing) return;
+
+        const filterButtons = filterBar.querySelectorAll("[data-filter-tag]");
+        const yearGroups = listing.querySelectorAll("[data-year-group]");
+        const featuredSection = document.querySelector(
+            "[data-featured-section]",
+        );
+        const totalCount = document.querySelector("[data-total-count]");
+        const promptCommand = document.querySelector("[data-prompt-command]");
+
+        const applyFilter = (selectedTag) => {
+            const showsEverything = selectedTag === "all";
+            let visibleRowCount = 0;
+
+            yearGroups.forEach((yearGroup) => {
+                let visibleInGroup = 0;
+                yearGroup.querySelectorAll("[data-tags]").forEach((row) => {
+                    const rowTags = row.dataset.tags.split(" ");
+                    const matches =
+                        showsEverything || rowTags.includes(selectedTag);
+                    row.hidden = !matches;
+                    if (matches) visibleInGroup += 1;
+                });
+                yearGroup.hidden = visibleInGroup === 0;
+                visibleRowCount += visibleInGroup;
+            });
+
+            if (featuredSection) featuredSection.hidden = !showsEverything;
+            if (totalCount) totalCount.textContent = String(visibleRowCount);
+            if (promptCommand) {
+                promptCommand.textContent = showsEverything
+                    ? baseCommand
+                    : `${baseCommand} | grep ${selectedTag}`;
+            }
+
+            filterButtons.forEach((button) => {
+                const isActive = button.dataset.filterTag === selectedTag;
+                button.setAttribute("aria-pressed", String(isActive));
+            });
+        };
+
+        filterButtons.forEach((button) => {
+            button.addEventListener("click", () =>
+                applyFilter(button.dataset.filterTag),
+            );
+        });
+
+        filterBar.hidden = false;
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", setUpTagFilter);
+    } else {
+        setUpTagFilter();
+    }
+</script>
+
+<style>
+    .tag-filter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .tag-button {
+        min-height: 44px;
+        padding: 0 10px;
+        background: none;
+        border: none;
+        outline: 1px solid var(--border);
+        outline-offset: -1px;
+        color: var(--text);
+        font: inherit;
+        text-shadow: inherit;
+        white-space: nowrap;
+    }
+    .tag-button:focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+    }
+    .tag-button[aria-pressed="true"] {
+        background: var(--text);
+        color: var(--bg);
+        text-shadow: none;
+    }
+    @media (hover: hover) {
+        .tag-button[aria-pressed="false"]:hover {
+            color: var(--text-dim);
+        }
+    }
+    @media (min-width: 768px) {
+        .tag-button {
+            min-height: 34px;
+        }
+    }
+</style>

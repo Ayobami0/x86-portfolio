@@ -1,0 +1,103 @@
+<div class="prose">
+    <slot />
+</div>
+
+<style>
+    .prose {
+        --prose-text: #c8f5c8;
+        --inline-code-bg: rgba(51, 255, 51, 0.08);
+        max-width: 70ch;
+        color: var(--prose-text);
+        font-family: var(--font-plex-mono), ui-monospace, monospace;
+        font-size: 17px;
+        line-height: 1.75;
+        text-shadow: none;
+        overflow-wrap: break-word;
+    }
+    .prose :global(> * + *) {
+        margin-top: 1.25em;
+    }
+    .prose :global(h2),
+    .prose :global(h3) {
+        color: var(--text);
+        font-family: var(--font);
+        font-weight: 400;
+        line-height: 1.2;
+        text-shadow: 0 0 4px var(--glow);
+        margin-top: 2em;
+    }
+    .prose :global(h2) {
+        font-size: 2rem;
+    }
+    .prose :global(h2)::before {
+        content: "## ";
+        color: var(--text-dim);
+    }
+    .prose :global(h3) {
+        font-size: 1.625rem;
+    }
+    .prose :global(h3)::before {
+        content: "### ";
+        color: var(--text-dim);
+    }
+    .prose :global(a) {
+        color: var(--text);
+        text-underline-offset: 3px;
+    }
+    .prose :global(strong) {
+        color: var(--text);
+    }
+    .prose :global(ul),
+    .prose :global(ol) {
+        padding-left: 2ch;
+    }
+    .prose :global(li + li) {
+        margin-top: 0.25em;
+    }
+    .prose :global(ul > li)::marker {
+        content: "> ";
+        color: var(--text-dim);
+    }
+    .prose :global(:not(pre) > code) {
+        padding: 0.1em 0.35em;
+        background: var(--inline-code-bg);
+        font-family: inherit;
+        font-size: 0.9em;
+    }
+    .prose :global(pre) {
+        padding: 1rem;
+        border: 1px solid var(--border);
+        overflow-x: auto;
+        font-family: var(--font-plex-mono), ui-monospace, monospace;
+        font-size: 15px;
+        line-height: 1.6;
+        tab-size: 4;
+    }
+    .prose :global(pre code) {
+        font-family: inherit;
+    }
+    .prose :global(blockquote) {
+        padding-left: 1.25em;
+        border-left: 2px solid var(--text-dim);
+        font-style: italic;
+    }
+    .prose :global(hr) {
+        border: none;
+        border-top: 1px dashed var(--border);
+    }
+    .prose :global(img) {
+        max-width: 100%;
+        height: auto;
+    }
+    .prose :global(table) {
+        border-collapse: collapse;
+        display: block;
+        overflow-x: auto;
+    }
+    .prose :global(th),
+    .prose :global(td) {
+        padding: 0.25em 0.75em;
+        border: 1px solid var(--border);
+        text-align: left;
+    }
+</style>

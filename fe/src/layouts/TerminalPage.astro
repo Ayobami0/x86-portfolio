@@ -1,0 +1,80 @@
+---
+import Layout from "./Layout.astro";
+import Breadcrumbs, { type Crumb } from "../components/Breadcrumbs.astro";
+import Footer from "../components/Footer.astro";
+
+interface Props {
+    title: string;
+    description?: string;
+    crumbs: Crumb[];
+}
+
+const { title, description, crumbs } = Astro.props;
+---
+
+<Layout title={title} description={description}>
+    <slot name="head" slot="head" />
+    <div class="terminal-page">
+        <header class="page-header">
+            <Breadcrumbs items={crumbs} />
+            <div class="header-actions">
+                <slot name="header-actions" />
+            </div>
+        </header>
+        <main>
+            <slot />
+        </main>
+        <Footer />
+    </div>
+</Layout>
+
+<style>
+    .terminal-page {
+        display: flex;
+        flex-direction: column;
+        min-height: 100dvh;
+        padding: 0 var(--gutter);
+    }
+    :global(html) {
+        scroll-padding-top: 5rem;
+        scroll-padding-bottom: 7rem;
+    }
+    .page-header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0 1rem;
+        margin: 0 calc(-1 * var(--gutter));
+        padding: 0.25rem var(--gutter);
+        background: var(--bg);
+        border-bottom: 1px solid var(--border);
+    }
+    .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    main {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 1rem;
+        width: 100%;
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 1.5rem 0 3rem;
+    }
+    @media (min-width: 768px) {
+        .page-header {
+            padding-top: 0.5rem;
+            padding-bottom: 0.5rem;
+        }
+        main {
+            padding-top: 2.5rem;
+        }
+    }
+</style>

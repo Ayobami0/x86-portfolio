@@ -1,0 +1,93 @@
+---
+import { Font } from "astro:assets";
+import { getCollection, render, type CollectionEntry } from "astro:content";
+import TerminalPage from "../../layouts/TerminalPage.astro";
+import Button from "../../components/Button.astro";
+import EntryHeader from "../../components/EntryHeader.astro";
+import Prompt from "../../components/Prompt.astro";
+import Prose from "../../components/Prose.astro";
+import { formatTags, newestFirst, readingMinutes } from "../../lib/listing";
+
+export async function getStaticPaths() {
+    const toPostLink = (post?: CollectionEntry<"blog">) =>
+        post && { title: post.data.title, href: `/blog/${post.data.slug}` };
+    const posts = newestFirst(await getCollection("blog"));
+    return posts.map((post, index) => ({
+        params: { slug: post.data.slug },
+        props: {
+            post,
+            previousPost: toPostLink(posts[index + 1]),
+            nextPost: toPostLink(posts[index - 1]),
+        },
+    }));
+}
+
+const { post, previousPost, nextPost } = Astro.props;
+const { title, slug, date, description, tags } = post.data;
+const { Content } = await render(post);
+const details = [`~${readingMinutes(post.body)} min read`];
+if (tags.length > 0) details.push(formatTags(tags));
+---
+
+<TerminalPage
+    title={title}
+    description={description}
+    crumbs={[{ label: "blog", href: "/blog" }, { label: slug }]}
+>
+    <Font slot="head" cssVariable="--font-plex-mono" />
+    <Prompt command={`cat posts/${slug}.md`} />
+    <article>
+        <EntryHeader title={title} date={date} details={details} />
+        <Prose>
+            <Content />
+        </Prose>
+    </article>
+    {
+        (previousPost || nextPost) && (
+            <nav class="post-nav" aria-label="More posts">
+                {previousPost && (
+                    <Button
+                        text={`< prev: ${previousPost.title}`}
+                        href={previousPost.href}
+                        rel="prev"
+                    />
+                )}
+                {nextPost && (
+                    <div class="next-post">
+                        <Button
+                            text={`next: ${nextPost.title} >`}
+                            href={nextPost.href}
+                            rel="next"
+                        />
+                    </div>
+                )}
+            </nav>
+        )
+    }
+</TerminalPage>
+
+<style>
+    article {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+    .post-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        margin-top: 2rem;
+        padding-top: 0.75rem;
+        border-top: 1px dashed var(--border);
+    }
+    @media (min-width: 768px) {
+        .post-nav {
+            flex-direction: row;
+            gap: 2rem;
+        }
+        .next-post {
+            margin-left: auto;
+            text-align: right;
+        }
+    }
+</style>

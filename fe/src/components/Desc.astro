@@ -1,0 +1,66 @@
+---
+const cycle = ["mobile engineer", "backend engineer", "full-stack engineer"];
+---
+
+<div class="desc">
+    <p>
+        Hi, I'm Ayobami, a software developer. I enjoy creating interesting
+        stuff and challenging myself. :)
+    </p>
+    <p>
+        I am a <span id="role">{cycle[0]}</span>
+        <span class="cursor"></span>
+    </p>
+    <p class="dim">Have fun exploring my page.</p>
+</div>
+
+<script define:vars={{ cycle }}>
+    const el = document.getElementById("role");
+
+    if (el && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const TYPE = 80;
+        const DELETE = 40;
+        const HOLD = 1800;
+        const GAP = 400;
+
+        let i = 0;
+        let pos = cycle[0].length;
+        let deleting = true;
+
+        const tick = () => {
+            if (deleting) {
+                pos--;
+                el.textContent = cycle[i].slice(0, pos);
+                if (pos === 0) {
+                    deleting = false;
+                    i = (i + 1) % cycle.length;
+                    return setTimeout(tick, GAP);
+                }
+                return setTimeout(tick, DELETE);
+            }
+
+            pos++;
+            el.textContent = cycle[i].slice(0, pos);
+            if (pos === cycle[i].length) {
+                deleting = true;
+                return setTimeout(tick, HOLD);
+            }
+            setTimeout(tick, TYPE);
+        };
+
+        setTimeout(tick, HOLD);
+    }
+</script>
+
+<style>
+    .desc {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        max-width: 36ch;
+        margin: 1.5rem 0;
+    }
+    .dim {
+        color: var(--text-dim);
+    }
+</style>

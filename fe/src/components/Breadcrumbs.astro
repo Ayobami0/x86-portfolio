@@ -1,0 +1,92 @@
+---
+export interface Crumb {
+    label: string;
+    href?: string;
+}
+
+interface Props {
+    items: Crumb[];
+}
+
+const { items } = Astro.props;
+const lastIndex = items.length - 1;
+---
+
+<nav aria-label="Breadcrumb" class="breadcrumbs">
+    <ol>
+        <li>
+            {
+                items.length === 0 ? (
+                    <span class="current" aria-current="page">
+                        [home]
+                    </span>
+                ) : (
+                    <a href="/" class="parent">
+                        [home]
+                    </a>
+                )
+            }
+        </li>
+        {
+            items.map((item, index) => (
+                <li>
+                    <span class="separator" aria-hidden="true">
+                        /
+                    </span>
+                    {index === lastIndex || !item.href ? (
+                        <span
+                            class="current"
+                            aria-current={
+                                index === lastIndex ? "page" : undefined
+                            }
+                        >
+                            [{item.label}]
+                        </span>
+                    ) : (
+                        <a href={item.href} class="parent">
+                            [{item.label}]
+                        </a>
+                    )}
+                </li>
+            ))
+        }
+    </ol>
+</nav>
+
+<style>
+    ol {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        min-height: 44px;
+        padding: 0;
+        list-style: none;
+    }
+    li {
+        display: flex;
+        align-items: center;
+    }
+    .separator {
+        color: var(--text-dim);
+        padding: 0 0.5ch;
+    }
+    .parent {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        min-width: 2ch;
+        color: var(--text-dim);
+        text-decoration: none;
+    }
+    .current {
+        color: var(--text);
+        overflow-wrap: anywhere;
+    }
+    @media (hover: hover) {
+        .parent:hover {
+            color: var(--text);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+    }
+</style>

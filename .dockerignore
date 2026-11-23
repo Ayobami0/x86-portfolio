@@ -1,0 +1,6 @@
+**/node_modules
+**/.DS_Store
+fe/dist
+fe/.astro
+server/server
+server/*.o

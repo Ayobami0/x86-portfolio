@@ -1,0 +1,71 @@
+---
+const links = [
+    { link: "https://github.com/Ayobami0", icon: "", label: "github" },
+];
+---
+
+<footer>
+    <nav>
+        {
+            links.map(({ label, link, icon }) => (
+                <a
+                    href={link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                >
+                    {icon ?? `[ ${label} ]`}
+                </a>
+            ))
+        }
+    </nav>
+    <p class="note">
+        <a
+            href="https://github.com/Ayobami0/REPO-NAME"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            The server hosting this site was built from scratch in assembly.
+            Check it out.
+        </a>
+    </p>
+</footer>
+<style>
+    footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.25rem;
+        margin: 0 calc(-1 * var(--gutter));
+        padding: 0.5rem var(--gutter);
+        background: var(--bg);
+        border-top: 1px solid var(--border);
+    }
+    @media (min-width: 768px) {
+        footer {
+            gap: 0.5rem;
+            padding: 0.75rem var(--gutter);
+        }
+    }
+    nav a {
+        text-decoration: none;
+    }
+    .note {
+        font-size: 0.9rem;
+        text-align: center;
+    }
+    .note a {
+        color: var(--text-dim);
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+    }
+    @media (hover: hover) {
+        .note a:hover {
+            color: var(--text);
+        }
+    }
+</style>

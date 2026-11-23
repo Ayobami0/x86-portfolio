@@ -1,0 +1,42 @@
+---
+import { getCollection } from "astro:content";
+import TerminalPage from "../../layouts/TerminalPage.astro";
+import Button from "../../components/Button.astro";
+import ListingIntro from "../../components/ListingIntro.astro";
+import ListingRow from "../../components/ListingRow.astro";
+import YearGroup from "../../components/YearGroup.astro";
+import YearListing from "../../components/YearListing.astro";
+import { collectTags, groupByYear, readingMinutes } from "../../lib/listing";
+
+const posts = await getCollection("blog");
+---
+
+<TerminalPage
+    title="blog"
+    description="Writing by Ayobami."
+    crumbs={[{ label: "blog" }]}
+>
+    <Button slot="header-actions" text="rss" href="/rss.xml" />
+    <ListingIntro
+        command="ls -lt posts/"
+        tags={collectTags(posts)}
+        total={posts.length}
+    />
+    <YearListing>
+        {
+            groupByYear(posts).map(({ year, entries }) => (
+                <YearGroup year={year}>
+                    {entries.map(({ data, body }) => (
+                        <ListingRow
+                            date={data.date}
+                            href={`/blog/${data.slug}`}
+                            title={data.title}
+                            metaPrefix={`~${readingMinutes(body)} min`}
+                            tags={data.tags}
+                        />
+                    ))}
+                </YearGroup>
+            ))
+        }
+    </YearListing>
+</TerminalPage>

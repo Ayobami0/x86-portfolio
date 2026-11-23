@@ -1,0 +1,23 @@
+---
+import SectionHeading from "./SectionHeading.astro";
+
+interface Props {
+    year: number;
+}
+
+const { year } = Astro.props;
+---
+
+<section class="year-group" data-year-group aria-label={String(year)}>
+    <SectionHeading label={String(year)} />
+    <ul class="year-rows">
+        <slot />
+    </ul>
+</section>
+
+<style>
+    .year-rows {
+        padding: 0;
+        list-style: none;
+    }
+</style>

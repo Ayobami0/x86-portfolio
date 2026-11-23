@@ -1,0 +1,56 @@
+---
+import { Font } from "astro:assets";
+import { getCollection, render } from "astro:content";
+import TerminalPage from "../../layouts/TerminalPage.astro";
+import Button from "../../components/Button.astro";
+import EntryHeader from "../../components/EntryHeader.astro";
+import Prompt from "../../components/Prompt.astro";
+import Prose from "../../components/Prose.astro";
+import { formatTags } from "../../lib/listing";
+
+export async function getStaticPaths() {
+    const projects = await getCollection("projects");
+    return projects.map((project) => ({
+        params: { slug: project.data.slug },
+        props: { project },
+    }));
+}
+
+const { project } = Astro.props;
+const { title, slug, date, description, tags, repo, demo } = project.data;
+const { Content } = await render(project);
+---
+
+<TerminalPage
+    title={title}
+    description={description}
+    crumbs={[{ label: "projects", href: "/projects" }, { label: slug }]}
+>
+    <Font slot="head" cssVariable="--font-plex-mono" />
+    <Prompt command={`cat projects/${slug}/README.md`} />
+    <EntryHeader
+        title={title}
+        date={date}
+        details={tags.length > 0 ? [formatTags(tags)] : []}
+    />
+    <Prose>
+        <Content />
+    </Prose>
+    {
+        (repo || demo) && (
+            <nav class="project-links" aria-label="Project links">
+                {repo && <Button text="repo" href={repo} external />}
+                {demo && <Button text="demo" href={demo} external />}
+            </nav>
+        )
+    }
+</TerminalPage>
+
+<style>
+    .project-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 1.5rem;
+        margin-top: 1rem;
+    }
+</style>

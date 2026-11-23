@@ -1,0 +1,386 @@
+---
+import { Font } from "astro:assets";
+import TerminalPage from "../layouts/TerminalPage.astro";
+import Prompt from "../components/Prompt.astro";
+import ResumeSection from "../components/ResumeSection.astro";
+import { resume } from "../data/resume";
+
+const contactLinks = resume.contact.map((link) => {
+    const isExternal = link.href.startsWith("http");
+    return {
+        ...link,
+        screenText: isExternal
+            ? link.href.replace(/^https?:\/\/(www\.)?/, "")
+            : link.display,
+        externalAttributes: isExternal
+            ? { target: "_blank", rel: "noopener noreferrer" }
+            : {},
+    };
+});
+---
+
+<TerminalPage
+    title="resume"
+    description={`${resume.name}, ${resume.title}`}
+    crumbs={[{ label: "resume" }]}
+>
+    <Font slot="head" cssVariable="--font-plex-sans" />
+    <button
+        slot="header-actions"
+        type="button"
+        class="print-button"
+        data-print-button
+        hidden
+    >
+        [ print ]
+    </button>
+
+    <div class="screen-prompt">
+        <Prompt command="cat resume.txt" />
+    </div>
+
+    <article class="resume">
+        <header>
+            <h1>{resume.name}</h1>
+            <p class="resume-title">{resume.title}</p>
+            <ul class="print-contact">
+                {
+                    resume.contact.map((link) => (
+                        <li>
+                            <a href={link.href}>{link.display}</a>
+                        </li>
+                    ))
+                }
+            </ul>
+        </header>
+
+        <ResumeSection id="whoami" command="whoami" printLabel="Summary">
+            <p>{resume.summary}</p>
+        </ResumeSection>
+
+        <ResumeSection
+            id="experience"
+            command="experience"
+            printLabel="Experience"
+        >
+            <ol class="experience-list">
+                {
+                    resume.experience.map((entry) => (
+                        <li class="experience-entry">
+                            <div class="entry-heading">
+                                <h3>
+                                    {entry.role}
+                                    <span class="at-sign">@</span>
+                                    {entry.company}
+                                </h3>
+                                <span class="entry-dates">
+                                    {entry.start} – {entry.end}
+                                </span>
+                            </div>
+                            <ul class="entry-bullets">
+                                {entry.bullets.map((bullet) => (
+                                    <li>{bullet}</li>
+                                ))}
+                            </ul>
+                        </li>
+                    ))
+                }
+            </ol>
+        </ResumeSection>
+
+        <ResumeSection id="skills" command="skills" printLabel="Skills">
+            <dl class="skill-groups">
+                {
+                    resume.skills.map(({ group, items }) => (
+                        <div class="skill-group">
+                            <dt>{group}</dt>
+                            <dd>{items.join(", ")}</dd>
+                        </div>
+                    ))
+                }
+            </dl>
+        </ResumeSection>
+
+        <ResumeSection
+            id="education"
+            command="education"
+            printLabel="Education"
+        >
+            <ul class="education-list">
+                {
+                    resume.education.map((entry) => (
+                        <li class="entry-heading">
+                            <span>
+                                {entry.degree}
+                                <span class="at-sign">@</span>
+                                {entry.school}
+                            </span>
+                            <span class="entry-dates">
+                                {entry.start} – {entry.end}
+                            </span>
+                        </li>
+                    ))
+                }
+            </ul>
+        </ResumeSection>
+
+        <ResumeSection
+            id="contact"
+            command="contact"
+            printLabel="Contact"
+            screenOnly
+        >
+            <ul class="contact-list">
+                {
+                    contactLinks.map((link) => (
+                        <li>
+                            <span class="contact-label">{link.label}:</span>
+                            <a href={link.href} {...link.externalAttributes}>
+                                {link.screenText}
+                            </a>
+                        </li>
+                    ))
+                }
+            </ul>
+        </ResumeSection>
+    </article>
+</TerminalPage>
+
+<script is:inline>
+    const printButton = document.querySelector("[data-print-button]");
+    if (printButton) {
+        printButton.addEventListener("click", () => window.print());
+        printButton.hidden = false;
+    }
+</script>
+
+<style>
+    .print-button {
+        min-height: 44px;
+        padding: 0;
+        background: none;
+        border: none;
+        color: inherit;
+        font: inherit;
+        text-shadow: inherit;
+    }
+    .print-contact {
+        display: none;
+    }
+    .resume {
+        display: flex;
+        flex-direction: column;
+        gap: 1.75rem;
+        max-width: 80ch;
+    }
+    h1 {
+        font-size: 2.5rem;
+        font-weight: 400;
+        line-height: 1.1;
+    }
+    h3 {
+        font: inherit;
+    }
+    .resume-title,
+    .at-sign,
+    .entry-dates,
+    .contact-label,
+    dt {
+        color: var(--text-dim);
+    }
+    .experience-list,
+    .education-list,
+    .contact-list,
+    .entry-bullets {
+        padding: 0;
+        list-style: none;
+    }
+    .experience-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+    .entry-heading {
+        display: flex;
+        flex-direction: column;
+    }
+    .entry-dates {
+        white-space: nowrap;
+    }
+    .entry-bullets {
+        margin-top: 0.25rem;
+    }
+    .entry-bullets li {
+        display: flex;
+        gap: 1ch;
+    }
+    .entry-bullets li::before {
+        flex: none;
+        content: ">";
+        color: var(--text-dim);
+    }
+    .skill-groups {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+    .skill-group {
+        display: flex;
+        flex-direction: column;
+    }
+    dd {
+        margin: 0;
+    }
+    .contact-list li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 1ch;
+        min-height: 44px;
+    }
+    .contact-list a {
+        overflow-wrap: anywhere;
+        text-underline-offset: 3px;
+    }
+
+    @media (hover: hover) {
+        .print-button:hover {
+            color: var(--text-dim);
+        }
+    }
+
+    @media (min-width: 768px) {
+        h1 {
+            font-size: 3.5rem;
+        }
+        .entry-heading,
+        .skill-group {
+            flex-direction: row;
+        }
+        .entry-heading {
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 2ch;
+        }
+        .skill-group {
+            gap: 1ch;
+        }
+        dt {
+            flex: 0 0 12ch;
+        }
+        .contact-list li {
+            min-height: 0;
+        }
+    }
+
+    @media print {
+        @page {
+            size: letter;
+            margin: 0.75in;
+        }
+        :global(:root) {
+            --print-ink: #111;
+            --print-soft: #333;
+            --print-muted: #555;
+            --print-rule: #999;
+        }
+        :global(html),
+        :global(body) {
+            background: #fff !important;
+            color: var(--print-ink) !important;
+        }
+        :global(body) {
+            font:
+                400 11pt/1.4 var(--font-plex-sans),
+                "IBM Plex Sans",
+                system-ui,
+                sans-serif;
+        }
+        :global(*) {
+            text-shadow: none !important;
+            box-shadow: none !important;
+        }
+        :global(body)::after,
+        :global(.page-header),
+        :global(footer),
+        .screen-prompt {
+            display: none !important;
+        }
+        :global(.terminal-page),
+        :global(main) {
+            min-height: 0 !important;
+            max-width: none !important;
+            padding: 0 !important;
+        }
+        .resume {
+            gap: 12pt;
+            max-width: none;
+            color: var(--print-ink);
+        }
+        .resume a {
+            color: var(--print-ink);
+            text-decoration: none;
+        }
+        .resume a[href^="http"]::after {
+            content: " (" attr(href) ")";
+            color: var(--print-muted);
+            font-size: 9.5pt;
+        }
+        h1 {
+            font-size: 20pt;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+        .resume-title {
+            color: var(--print-soft);
+            font-size: 11pt;
+        }
+        .print-contact {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0 14pt;
+            margin-top: 3pt;
+            padding: 0;
+            list-style: none;
+            color: var(--print-soft);
+            font-size: 9.5pt;
+        }
+        h3,
+        dt {
+            font-weight: 600;
+        }
+        .at-sign,
+        .entry-dates,
+        dt {
+            color: var(--print-muted);
+        }
+        .entry-heading,
+        .skill-group {
+            flex-direction: row;
+        }
+        .entry-heading {
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 12pt;
+        }
+        .skill-group {
+            gap: 6pt;
+        }
+        dt {
+            flex: 0 0 7em;
+        }
+        .experience-list {
+            gap: 9pt;
+        }
+        .experience-entry {
+            break-inside: avoid;
+        }
+        .entry-bullets {
+            margin-top: 2pt;
+        }
+        .entry-bullets li::before {
+            content: "–";
+            color: var(--print-muted);
+        }
+    }
+</style>

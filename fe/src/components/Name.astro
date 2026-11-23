@@ -1,0 +1,44 @@
+---
+const nameAscii = `
+   _                 __
+  /_|     / _ _  '  /  )/  _/_ _  '
+ (  |(/()()(///)/  (__/((/(/(-//)/
+     /
+`.replace(/^\n/, "");
+
+const nameAsciiMobile = `
+   _
+  /_|     / _ _  '
+ (  |(/()()(///)/
+     /
+   __
+  /  )/  _/_ _  '
+ (__/((/(/(-//)/
+
+`.replace(/^\n/, "");
+---
+
+<pre class="mobile" aria-label="Ayobami">{nameAsciiMobile}</pre>
+<pre class="desktop" aria-label="Ayobami">{nameAscii}</pre>
+
+<style>
+    pre {
+        display: inline-block;
+        text-align: left;
+        font-family: var(--font);
+        line-height: 1;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+    .desktop {
+        display: none;
+    }
+    @media (min-width: 768px) {
+        .mobile {
+            display: none;
+        }
+        .desktop {
+            display: inline-block;
+        }
+    }
+</style>

@@ -1,0 +1,53 @@
+---
+interface Props {
+    id: string;
+    command: string;
+    printLabel: string;
+    screenOnly?: boolean;
+}
+
+const { id, command, printLabel, screenOnly = false } = Astro.props;
+const headingId = `${id}-heading`;
+---
+
+<section
+    class:list={["resume-section", { "screen-only": screenOnly }]}
+    aria-labelledby={headingId}
+>
+    <h2 id={headingId} class="resume-heading">
+        <span class="screen-label"># {command}</span>
+        <span class="print-label">{printLabel}</span>
+    </h2>
+    <slot />
+</section>
+
+<style>
+    .resume-heading {
+        margin-bottom: 0.5rem;
+        color: var(--text-dim);
+        font: inherit;
+    }
+    .print-label {
+        display: none;
+    }
+
+    @media print {
+        .screen-only,
+        .screen-label {
+            display: none;
+        }
+        .print-label {
+            display: inline;
+        }
+        .resume-heading {
+            margin-bottom: 5pt;
+            padding-bottom: 2pt;
+            border-bottom: 0.5pt solid var(--print-rule);
+            color: var(--print-muted);
+            font-size: 8.5pt;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+    }
+</style>

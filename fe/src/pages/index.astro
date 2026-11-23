@@ -1,0 +1,51 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Name from "../components/Name.astro";
+import Button from "../components/Button.astro";
+import Desc from "../components/Desc.astro";
+import Footer from "../components/Footer.astro";
+---
+
+<Layout>
+    <div class="page">
+        <main>
+            <Name />
+            <Desc />
+            <nav class="btn-container">
+                <Button text="Projects" href="/projects" />
+                <Button text="Blog" href="/blog" />
+                <Button text="Resume" href="/resume" />
+            </nav>
+        </main>
+        <Footer />
+    </div>
+</Layout>
+
+<style>
+    .page {
+        display: flex;
+        flex-direction: column;
+        min-height: 100dvh;
+        padding: 0 var(--gutter);
+    }
+    main {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+    }
+    .btn-container {
+        margin-top: 40px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    @media (min-width: 768px) {
+        .btn-container {
+            flex-direction: row;
+            gap: 16px;
+        }
+    }
+</style>

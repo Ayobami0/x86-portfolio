@@ -1,0 +1,79 @@
+---
+import { getCollection } from "astro:content";
+import TerminalPage from "../../layouts/TerminalPage.astro";
+import ListingIntro from "../../components/ListingIntro.astro";
+import ListingRow from "../../components/ListingRow.astro";
+import SectionHeading from "../../components/SectionHeading.astro";
+import YearGroup from "../../components/YearGroup.astro";
+import YearListing from "../../components/YearListing.astro";
+import { collectTags, groupByYear, newestFirst } from "../../lib/listing";
+
+const projects = await getCollection("projects");
+const featuredProjects = newestFirst(
+    projects.filter((project) => project.data.featured),
+);
+---
+
+<TerminalPage
+    title="projects"
+    description="Things Ayobami has built."
+    crumbs={[{ label: "projects" }]}
+>
+    <ListingIntro
+        command="ls -l projects/"
+        tags={collectTags(projects)}
+        total={projects.length}
+    />
+
+    {
+        featuredProjects.length > 0 && (
+            <section
+                class="featured"
+                aria-label="Featured"
+                data-featured-section
+            >
+                <SectionHeading label="featured" />
+                <ul>
+                    {featuredProjects.map(({ data }) => (
+                        <ListingRow
+                            date={data.date}
+                            href={`/projects/${data.slug}`}
+                            title={data.title}
+                            description={data.description}
+                            tags={data.tags}
+                        />
+                    ))}
+                </ul>
+            </section>
+        )
+    }
+
+    <YearListing>
+        {
+            groupByYear(projects).map(({ year, entries }) => (
+                <YearGroup year={year}>
+                    {entries.map(({ data }) => (
+                        <ListingRow
+                            date={data.date}
+                            href={`/projects/${data.slug}`}
+                            title={data.title}
+                            description={data.description}
+                            tags={data.tags}
+                        />
+                    ))}
+                </YearGroup>
+            ))
+        }
+    </YearListing>
+</TerminalPage>
+
+<style>
+    .featured {
+        padding: 0.5rem 1rem 0.25rem;
+        border: 1px dashed var(--border);
+    }
+    .featured ul {
+        padding: 0;
+        list-style: none;
+    }
+</style>

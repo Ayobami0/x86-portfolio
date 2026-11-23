@@ -1,0 +1,133 @@
+---
+interface Props {
+    title?: string;
+    description?: string;
+}
+
+const siteName = "Ayobami Oludemi";
+const { title, description } = Astro.props;
+const documentTitle = title ? `${title} · ${siteName}` : siteName;
+---
+
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{documentTitle}</title>
+        {description && <meta name="description" content={description} />}
+        <link
+            rel="alternate"
+            type="application/rss+xml"
+            title={`${siteName} · blog`}
+            href="/rss.xml"
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=VT323&display=swap"
+            rel="stylesheet"
+        />
+        <slot name="head" />
+    </head>
+    <body>
+        <slot />
+    </body>
+</html>
+
+<style is:global>
+    @font-face {
+        font-family: "Symbols Nerd Font";
+        src: url("/fonts/SymbolsNerdFont-Regular.ttf") format("truetype");
+        font-display: swap;
+    }
+    :root {
+        color-scheme: dark;
+        --bg: #0a0f0a;
+        --text: #33ff33;
+        --text-dim: #1f9e1f;
+        --border: #145214;
+        --glow: rgba(51, 255, 51, 0.55);
+        --font: "VT323", "Symbols Nerd Font", "Courier New", monospace;
+        --gutter: 6vw;
+    }
+    * {
+        box-sizing: border-box;
+        margin: 0;
+    }
+    [hidden] {
+        display: none !important;
+    }
+    html {
+        scroll-behavior: smooth;
+    }
+    body {
+        background: var(--bg);
+        color: var(--text);
+        font: 400 1.25rem/1.4 var(--font);
+        text-shadow: 0 0 4px var(--glow);
+        -webkit-font-smoothing: antialiased;
+    }
+    body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+            to bottom,
+            rgba(0, 0, 0, 0.18) 0 1px,
+            transparent 1px 3px
+        );
+    }
+    a {
+        color: inherit;
+    }
+    html {
+        cursor:
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpolygon points='2,2 2,20 7,15 10,22 13,21 10,14 16,14' fill='%2333ff33' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E")
+                2 2,
+            auto;
+    }
+
+    a,
+    button,
+    [role="button"] {
+        cursor:
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpolygon points='7,4 10,4 10,8 13,8 13,9 16,9 16,10 19,10 19,17 17,21 8,21 4,16 2,12 2,11 4,10 7,13' fill='%2333ff33' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M13 9v4M16 10v4' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E")
+                8 4,
+            pointer;
+    }
+    :focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 3px;
+    }
+    .cursor::after {
+        content: "";
+        display: inline-block;
+        width: 0.5em;
+        height: 0.8em;
+        margin-left: 0.15em;
+        vertical-align: -0.05em;
+        background: currentColor;
+        box-shadow: 0 0 4px var(--glow);
+        animation: blink 1s steps(1) infinite;
+    }
+    @keyframes blink {
+        50% {
+            opacity: 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+            transition: none !important;
+            animation: none !important;
+        }
+    }
+</style>

@@ -1,0 +1,42 @@
+---
+import { formatIsoDate } from "../lib/listing";
+
+interface Props {
+    title: string;
+    date: Date;
+    details: string[];
+}
+
+const { title, date, details } = Astro.props;
+const isoDate = formatIsoDate(date);
+---
+
+<header class="entry-header">
+    <h1>{title}</h1>
+    <p class="entry-meta">
+        <time datetime={isoDate}>{isoDate}</time>
+        {details.map((detail) => ` · ${detail}`)}
+    </p>
+</header>
+
+<style>
+    .entry-header {
+        padding-bottom: 0.75rem;
+        border-bottom: 1px dashed var(--border);
+    }
+    h1 {
+        font-size: 2.5rem;
+        font-weight: 400;
+        line-height: 1.1;
+        overflow-wrap: anywhere;
+    }
+    .entry-meta {
+        margin-top: 0.25rem;
+        color: var(--text-dim);
+    }
+    @media (min-width: 768px) {
+        h1 {
+            font-size: 3.5rem;
+        }
+    }
+</style>
