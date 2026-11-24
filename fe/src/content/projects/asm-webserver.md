@@ -5,7 +5,7 @@ date: 2026-11-14
 description: A tiny HTTP server written from scratch in x86-64 assembly. It serves this site.
 tags: [asm, linux, networking]
 featured: true
-repo: https://github.com/Ayobami0/REPO-NAME
+repo: https://github.com/Ayobami0/x86-portfolio
 ---
 
 An HTTP/1.1 server written in x86-64 NASM with no libc. It talks to the Linux kernel directly through raw syscalls.
