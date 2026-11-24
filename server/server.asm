@@ -6,11 +6,16 @@ SYS_BIND equ 49
 SYS_LISTEN equ 50
 SYS_ACCEPT equ 43
 SYS_SEND equ 44
+SYS_SENDFILE equ 40
 SYS_RECV equ 45
 SYS_CLOSE equ 3
 SYS_OPEN equ 2
 SYS_F_STAT equ 5
 SYS_FORK equ 57
+SYS_WAIT4 equ 61
+SYS_OPENAT2 equ 437
+
+WNOHANG equ 1
 
 STDOUT equ 1
 
@@ -83,46 +88,124 @@ _accept_loop:
   mov rsi, 0
   mov rdx, 0
   syscall
+  cmp rax, 0
+  jl _accept_loop
   mov r12, rax
-  ;jl _accept_loop
   call _fork
   cmp rax, 0
   je .child
 
   mov rdi, r12
   call _close
+  call _reap_children
   jmp _accept_loop
 .child:
     mov rdi, rbx
-    call _close ; close parent socket
+    call _close
     mov rdi, r12
     call _recv
+
     call _parse_request_line
-    lea rdi, [rel html_index]
-    call _open ; open html file
-    mov rdi, rax
+    cmp rax, -2
+    je .send_405
+    cmp rax, 0
+    jl .send_400
+
+    lea rdi, [rel path_buf + 1]
+    call _open_file
+    cmp rax, 0
+    jl .send_404
+    mov r13, rax
+
+    mov rdi, r13
     call _fstat
-    lea rsi, [rel res_body_buf]
-    mov rdx, [rel stat + STAT.st_size]
-    call _read
-    call _close
-    mov edi, [rel stat + STAT.st_size]
+    mov eax, [rel stat + STAT.st_mode]
+    and eax, 0xF000 ; bit masking, zero unused bits
+    cmp eax, 0x4000
+    jne .read_file
+
+    mov rdi, r13
+    call _close ;close the dir fd
+    lea rdi, [rel path_buf]
+    call _len_buffer
+    lea rdi, [rel path_buf]
+    add rdi, rax
+    lea rsi, [rel dir_index_path]
+    mov ecx, 12
+    rep movsb ;append index.html to dirpath
+
+    lea rdi, [rel path_buf + 1]
+    call _open_file
+    cmp rax, 0
+    jl .send_404
+    mov r13, rax
+    mov rdi, r13
+    call _fstat
+
+.read_file:
+    lea rdi, [rel path_buf]
+    call _content_type
+    mov rdi, [rel stat + STAT.st_size]
     call _build_resp
     mov rdi, r12
     lea rsi, [rel res_msg_buf]
     mov rdx, rax
+    call _send ; send the headers first. connection is kept open till remainin bytes are sent
+
+    mov r14, [rel stat + STAT.st_size]   ; bytes left to send
+.send_body:
+    cmp r14, 0
+    je .body_done
+
+    mov rdi, r12
+    mov rsi, r13
+    xor rdx, rdx
+    mov r10, r14
+    call _sendfile
+    cmp rax, 0
+    jle .body_done
+
+    sub r14, rax
+    jmp .send_body
+
+.body_done:
+    mov rdi, r13
+    call _close
+    jmp .close_client
+
+.send_400:
+    lea rsi, [rel resp_400]
+    mov rdx, resp_400_len
+    jmp .send_error
+.send_404:
+    lea rsi, [rel resp_404]
+    mov rdx, resp_404_len
+    jmp .send_error
+.send_405:
+    lea rsi, [rel resp_405]
+    mov rdx, resp_405_len
+.send_error:
+    mov rdi, r12
     call _send
+.close_client:
+    mov rdi, r12
     call _close
     exit
 
 _send:
     ; int send(int sockfd, const void *msg, int len, int flags)
     mov rax, SYS_SEND
-    mov rcx, 0
-    mov r8, 0
-    mov r9, 0
+    xor r10, r10
+    xor r8, r8
+    xor r9, r9
     syscall
 
+    ret
+
+_sendfile:
+    ; ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t count);
+    mov rax, SYS_SENDFILE
+    syscall
     ret
 
 _recv:
@@ -130,12 +213,12 @@ _recv:
     mov rax, SYS_RECV
     lea rsi, [rel req]
     mov  rdx, REQUEST_LENGTH
-    xor rcx, rcx
+    xor r10, r10
     xor r8, r8
     xor r9, r9
     syscall
 
-    mov [rel req + REQUEST_LENGTH], 0 ; add null termination
+    mov byte [rel req + REQUEST_LENGTH], 0 ; add null termination
 
     ret
 
@@ -144,17 +227,36 @@ _fork:
     syscall
     ret
 
+_reap_children:
+    ; pid_t wait4(pid_t pid, int *status, int options, struct rusage *ru)
+    mov rax, SYS_WAIT4
+    mov rdi, -1
+    xor rsi, rsi
+    mov rdx, WNOHANG
+    xor r10, r10
+    syscall
+    cmp rax, 0
+    jg _reap_children ; keep reaping defunct children till all are reaped
+    ret
+
 ; parse request line
 ; only accept get requests to the index for now.
 ; set rax to be negative with ERR_NO_*
 _parse_request_line:
     lea rdi, [rel get_cmp]
     lea rsi, [rel req]
-    call _str_cmp
+    call _starts_with
     cmp rax, 0
+    jne .not_get
+    call _path_handler
+    ret
+.not_get:
+    mov rax, -2
     ret
 
 _str_cmp:
+    xor eax, eax
+    xor edx, edx
     mov al, [rdi]
     mov dl, [rsi]
     cmp al, dl
@@ -165,24 +267,102 @@ _str_cmp:
 
     inc rdi
     inc rsi
-    je _str_cmp
+    jmp _str_cmp
 .done:
     sub al, dl
     ret
 
+_starts_with:
+    xor eax, eax
+    mov al, [rdi]
+    test al, al
+    jz .match
+    cmp al, [rsi]
+    jne .mismatch
+    inc rdi
+    inc rsi
+    jmp _starts_with
+.match:
+    xor eax, eax
+    ret
+.mismatch:
+    mov eax, 1
+    ret
+
+; handles request routing.
+; if the route isnt on the allowed list it is blocked or the path isn found
+;
+_path_handler:
+    lea rdi, [rel req + 4]
+    call _extract_path
+    cmp rax, 0
+    jl .bad_path
+
+    lea rdi, [rel path_buf]
+    add rdi, rax ; rdi now points to the laet byte
+    cmp byte [rdi - 1], '/'
+    jne .done
+
+    lea rsi, [rel index_path]
+    mov ecx, 11
+    rep movsb
+.done:
+    xor eax, eax
+    ret
+.bad_path:
+    mov rax, -1
+    ret
+
+_extract_path:
+    lea     rsi, [rel path_buf]
+    xor     rcx, rcx
+.copy:
+    mov     al, [rdi + rcx]
+    cmp     al, ' '
+    je      .done
+    cmp     al, '?'
+    je      .done
+    cmp     al, 0
+    je      .bad_request
+    cmp     al, 13
+    je      .bad_request
+    cmp     rcx, 255
+    jae     .bad_request
+    mov     [rsi + rcx], al
+    inc     rcx
+    jmp     .copy
+.done:
+    mov     byte [rsi + rcx], 0
+    cmp     byte [rsi], '/'
+    jne     .bad_request
+    mov     rax, rcx
+    ret
+.bad_request:
+    mov     rax, -1
+    ret
+
 _build_resp:
-    mov r9, rdi ; content len
+    mov r9, rdi ; content length
+    mov r10, rsi ; content-type header
+    mov r11, rdx ; content-type header length
 
     lea rdi, [rel res_msg_buf]
 
-    lea rsi, [rel resp_start_line]
-    mov ecx, resp_head_len
+    lea rsi, [rel resp_status]
+    mov ecx, resp_status_len
+    rep movsb ; copy status line
+
+    mov rsi, r10
+    mov rcx, r11
+    rep movsb ; copy content type
+
+    lea rsi, [rel resp_len_label]
+    mov ecx, resp_len_label_len
     rep movsb
 
-    ; convert length to string
-    mov rax, r9                 ; content len
-    mov ecx, 10
-    xor r8d, r8d                ; digit count
+    mov rax, r9 ; content length. This is what we intend to convert to string
+    mov ecx, 10 ; divisor
+    xor r8d, r8d ; digit counter
 .push_digit:
     xor edx, edx
     div rcx
@@ -201,22 +381,104 @@ _build_resp:
     mov ecx, resp_end_len
     rep movsb
 
-    ; append final body
-    lea rsi, [rel res_body_buf]
-    mov ecx, r9d
-    rep movsb
-
     lea rax, [rel res_msg_buf]
     sub rdi, rax
     mov rax, rdi
     ret
 
+_content_type:
+    xor rcx, rcx
+.find_dot:
+    mov al, [rdi]
+    test al, al
+    jz .compare
+    cmp al, '/'
+    jne .check_dot
+    xor rcx, rcx
+.check_dot:
+    cmp al, '.'
+    jne .next_char
+    mov rcx, rdi
+.next_char:
+    inc rdi
+    jmp .find_dot
+.compare:
+    cmp rcx, 0
+    je .bin; when the extension is unknown
+
+    mov rdi, rcx
+    lea rsi, [rel ext_html]
+    call _str_cmp
+    test al, al
+    jz .html
+
+    mov rdi, rcx
+    lea rsi, [rel ext_xml]
+    call _str_cmp
+    test al, al
+    jz .xml
+
+    mov rdi, rcx
+    lea rsi, [rel ext_svg]
+    call _str_cmp
+    test al, al
+    jz .svg
+
+    mov rdi, rcx
+    lea rsi, [rel ext_ico]
+    call _str_cmp
+    test al, al
+    jz .ico
+
+    mov rdi, rcx
+    lea rsi, [rel ext_woff2]
+    call _str_cmp
+    test al, al
+    jz .woff2
+
+    mov rdi, rcx
+    lea rsi, [rel ext_ttf]
+    call _str_cmp
+    test al, al
+    jz .ttf
+
+.bin:
+    lea rsi, [rel ct_bin]
+    mov rdx, ct_bin_len
+    ret
+.html:
+    lea rsi, [rel ct_html]
+    mov rdx, ct_html_len
+    ret
+.xml:
+    lea rsi, [rel ct_xml]
+    mov rdx, ct_xml_len
+    ret
+.svg:
+    lea rsi, [rel ct_svg]
+    mov rdx, ct_svg_len
+    ret
+.ico:
+    lea rsi, [rel ct_ico]
+    mov rdx, ct_ico_len
+    ret
+.woff2:
+    lea rsi, [rel ct_woff2]
+    mov rdx, ct_woff2_len
+    ret
+.ttf:
+    lea rsi, [rel ct_ttf]
+    mov rdx, ct_ttf_len
+    ret
+
 ; Read only open
-_open:
-    ; int open(const char *pathname, int flags, mode_t mode)
-    mov rax, SYS_OPEN
-    xor esi, esi
-    xor edx, edx
+_open_file:
+    ; long syscall(SYS_openat2, int dirfd, const char *path, struct open_how *how, size_t size)
+    mov rsi, rdi
+    mov rdi, -100
+    lea rdx, [rel open_how]
+    mov r10, open_how_len
+    mov rax, SYS_OPENAT2
     syscall
     ret
 
@@ -263,12 +525,33 @@ _len_buffer:
 
 
 section .data
-msg db "Hello, world! This is my server in asm", 10, 0
-resp_start_line db "HTTP/1.1 200 OK", 13, 10
-                db "Content-Type: text/html; charset=utf-8", 13, 10
-                db "Content-Length: " ; content length computed during write
-resp_head_len     equ $ - resp_start_line
+resp_status db "HTTP/1.1 200 OK", 13, 10
+resp_status_len equ $ - resp_status
 
+resp_len_label db "Content-Length: "
+resp_len_label_len equ $ - resp_len_label
+
+ct_html db "Content-Type: text/html; charset=utf-8", 13, 10
+ct_html_len equ $ - ct_html
+ct_xml db "Content-Type: application/xml; charset=utf-8", 13, 10
+ct_xml_len equ $ - ct_xml
+ct_svg db "Content-Type: image/svg+xml", 13, 10
+ct_svg_len equ $ - ct_svg
+ct_ico db "Content-Type: image/x-icon", 13, 10
+ct_ico_len equ $ - ct_ico
+ct_woff2 db "Content-Type: font/woff2", 13, 10
+ct_woff2_len equ $ - ct_woff2
+ct_ttf db "Content-Type: font/ttf", 13, 10
+ct_ttf_len equ $ - ct_ttf
+ct_bin db "Content-Type: application/octet-stream", 13, 10
+ct_bin_len equ $ - ct_bin
+
+ext_html db ".html", 0
+ext_xml db ".xml", 0
+ext_svg db ".svg", 0
+ext_ico db ".ico", 0
+ext_woff2 db ".woff2", 0
+ext_ttf db ".ttf", 0
 resp_end          db 13, 10, 13, 10
 resp_end_len      equ $ - resp_end
 get_cmp db "GET ", 0
@@ -276,13 +559,37 @@ html_index db "index.html", 0
 sock_addr_in:
     dw 2
     dw 0x901f ; 8080, big endian
-    db 127, 0, 0, 1
+    db 0, 0, 0, 0
     dq 0
 sock_addr_len equ $ - sock_addr_in
 rev_buf times 10 db 0
+path_buf times 1024 db 0
+single_index_path db "/", 0
+index_path db "index.html", 0
+resp_400 db "HTTP/1.1 400 Bad Request", 13, 10
+         db "Content-Length: 0", 13, 10
+         db "Connection: close", 13, 10, 13, 10
+resp_400_len equ $ - resp_400
+
+resp_404 db "HTTP/1.1 404 Not Found", 13, 10
+         db "Content-Length: 0", 13, 10
+         db "Connection: close", 13, 10, 13, 10
+resp_404_len equ $ - resp_404
+
+resp_405 db "HTTP/1.1 405 Method Not Allowed", 13, 10
+         db "Allow: GET", 13, 10
+         db "Content-Length: 0", 13, 10
+         db "Connection: close", 13, 10, 13, 10
+resp_405_len equ $ - resp_405
+open_how:
+    dq 0
+    dq 0
+    dq 0x0C
+open_how_len equ $ - open_how
+
+dir_index_path db "/index.html", 0
 
 section .bss
 req resb REQUEST_LENGTH + 1 ; last byte is null
-res_body_buf resb 10240
 res_msg_buf resb 10240
 stat resb 144
