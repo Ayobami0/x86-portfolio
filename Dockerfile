@@ -1,4 +1,4 @@
-FROM --platform=linux/amd64 ubuntu:24.04 AS frontend
+FROM ubuntu:24.04 AS frontend
 
 ARG NODE_VERSION=24.14.1
 ARG PNPM_VERSION=10.33.0
@@ -20,7 +20,7 @@ COPY fe/ ./
 RUN pnpm build
 
 
-FROM --platform=linux/amd64 ubuntu:24.04 AS server
+FROM ubuntu:24.04 AS server
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends nasm binutils \
@@ -33,7 +33,7 @@ RUN nasm -f elf64 server.asm -o server.o \
     && ld server.o -o server
 
 
-FROM --platform=linux/amd64 ubuntu:24.04
+FROM ubuntu:24.04
 
 COPY --from=server /app/server/server /usr/local/bin/asm-webserver
 COPY --from=frontend /app/fe/dist /srv/www
