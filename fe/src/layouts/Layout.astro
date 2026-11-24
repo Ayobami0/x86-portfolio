@@ -25,7 +25,6 @@ const documentTitle = title ? `${title} · ${siteName}` : siteName;
             href="/rss.xml"
         />
         <Font cssVariable="--font-vt323" preload />
-        <Font cssVariable="--font-nerd-symbols" />
         <slot name="head" />
     </head>
     <body>
@@ -42,7 +41,7 @@ const documentTitle = title ? `${title} · ${siteName}` : siteName;
         --border: #145214;
         --glow: rgba(51, 255, 51, 0.55);
         --font:
-            var(--font-vt323), var(--font-nerd-symbols), "Courier New",
+            var(--font-vt323), "Courier New",
             monospace;
         --gutter: 6vw;
     }

@@ -1,23 +1,26 @@
 ---
-const links = [
-    { link: "https://github.com/Ayobami0", icon: "", label: "github" },
-];
+import Github from "./icons/Github.astro";
+const iconMap = {
+    github: Github,
+};
+const links = [{ link: "https://github.com/Ayobami0", label: "github" }];
 ---
 
 <footer>
     <nav>
-        {
-            links.map(({ label, link, icon }) => (
+        {links.map(({ label, link }) => {
+            const Icon = iconMap[label as keyof typeof iconMap];
+            return (
                 <a
                     href={link}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={label}
                 >
-                    {icon ?? `[ ${label} ]`}
+                    {Icon ? <Icon /> : `[ ${label} ]`}
                 </a>
-            ))
-        }
+            );
+        })}
     </nav>
     <p class="note">
         <a

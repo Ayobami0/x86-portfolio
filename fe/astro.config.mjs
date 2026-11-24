@@ -17,22 +17,6 @@ export default defineConfig({
   },
   fonts: [
     {
-      provider: fontProviders.local(),
-      name: "Symbols Nerd Font",
-      cssVariable: "--font-nerd-symbols",
-      fallbacks: [],
-      options: {
-        variants: [
-          {
-            src: ["./src/assets/fonts/SymbolsNerdFont-Regular.ttf"],
-            weight: 400,
-            style: "normal",
-            display: "swap",
-          },
-        ],
-      },
-    },
-    {
       provider: fontProviders.google(),
       name: "VT323",
       cssVariable: "--font-vt323",
