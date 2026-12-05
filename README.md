@@ -2,7 +2,7 @@
 
 My personal site, served by a web server I'm writing in x86-64 assembly while learning it.
 
-Live at https://x86-portfolio.azurewebsites.net
+Live at https://ay0.dev
 
 The server is a single NASM file with no libc, just Linux syscalls. The site is built with Astro and has no client-side JavaScript bundles.
 

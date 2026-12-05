@@ -4,7 +4,7 @@ import { phosphorCodeTheme } from "./src/styles/phosphor-code-theme.ts";
 
 // https://astro.build/config
 export default defineConfig({
-  // site: '', // TODO: Set this once domain name is ready
+  site: "https://ay0.dev",
   compressHTML: true,
   build: {
     inlineStylesheets: "always",
